@@ -81,6 +81,11 @@ def calculate_cash_flow(master_user, date, pricing_policy, portfolio_register):
 
     cash_flow = 0
 
+    # fx rates are quoted against the system currency, so its own fx_rate is 1
+    # (same as in calculate_portfolio_register_record and the balance report)
+    ecosystem = EcosystemDefault.cache.get_cache(master_user_pk=master_user.pk)
+    default_currency_id = ecosystem.currency_id
+
     transactions = Transaction.objects.filter(
         master_user=master_user,
         portfolio_id=portfolio_register.portfolio,
@@ -98,17 +103,23 @@ def calculate_cash_flow(master_user, date, pricing_policy, portfolio_register):
             fx_rate = 1
         else:
             try:
-                trn_currency_fx_rate = CurrencyHistory.objects.get(
-                    currency_id=transaction.transaction_currency,
-                    pricing_policy=pricing_policy,
-                    date=date,
-                ).fx_rate
+                if transaction.transaction_currency_id == default_currency_id:
+                    trn_currency_fx_rate = 1
+                else:
+                    trn_currency_fx_rate = CurrencyHistory.objects.get(
+                        currency_id=transaction.transaction_currency,
+                        pricing_policy=pricing_policy,
+                        date=date,
+                    ).fx_rate
 
-                instr_pricing_currency_fx_rate = CurrencyHistory.objects.get(
-                    currency_id=portfolio_register.linked_instrument.pricing_currency,
-                    pricing_policy=pricing_policy,
-                    date=date,
-                ).fx_rate
+                if portfolio_register.linked_instrument.pricing_currency_id == default_currency_id:
+                    instr_pricing_currency_fx_rate = 1
+                else:
+                    instr_pricing_currency_fx_rate = CurrencyHistory.objects.get(
+                        currency_id=portfolio_register.linked_instrument.pricing_currency,
+                        pricing_policy=pricing_policy,
+                        date=date,
+                    ).fx_rate
 
                 fx_rate = trn_currency_fx_rate / instr_pricing_currency_fx_rate
 
