@@ -1032,10 +1032,10 @@ def get_balance_query_with_pl():
                                     position_size,
           
                                     (t_with_report_fx_rate.position_size * stl_fx_rate / report_fx_rate) as market_value,
-                                    (t_with_report_fx_rate.position_size * stl_fx_rate) as market_value_loc,
+                                    (t_with_report_fx_rate.position_size) as market_value_loc,
                                     
                                     (t_with_report_fx_rate.position_size * stl_fx_rate / report_fx_rate) as exposure,
-                                    (t_with_report_fx_rate.position_size * stl_fx_rate) as exposure_loc
+                                    (t_with_report_fx_rate.position_size) as exposure_loc
                                      
                                 from 
                                     (select 
@@ -2523,10 +2523,10 @@ def get_balance_query():
                                     position_size,
           
                                     (t_with_report_fx_rate.position_size * stl_fx_rate / report_fx_rate) as market_value,
-                                    (t_with_report_fx_rate.position_size * stl_fx_rate) as market_value_loc,
+                                    (t_with_report_fx_rate.position_size) as market_value_loc,
                                     
                                     (t_with_report_fx_rate.position_size * stl_fx_rate / report_fx_rate) as exposure,
-                                    (t_with_report_fx_rate.position_size * stl_fx_rate) as exposure_loc
+                                    (t_with_report_fx_rate.position_size) as exposure_loc
                                      
                                 from 
                                     (select 

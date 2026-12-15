@@ -14,18 +14,20 @@ from poms.instruments.models import (
 from poms.reports.common import Report
 from poms.reports.sql_builders.balance import build
 from poms.reports.tests.common_report_case import REPORT_DATE, ReportsTestCase
-from poms.transactions.models import TransactionClass
+from poms.transactions.models import Transaction, TransactionClass
 
 FX_TO_USD = {"EUR": 1.25, "GBP": 1.5, "USD": 1}
 PRICES = {"EUR": 100, "GBP": 200, "USD": 50}
 POSITION = 10
 FORWARD_MULTIPLIER = 1000
+CASH = {"USD": 10000 - 1000, "EUR": 400}  # Big's USD cash comes from ReportsTestCase
 
 
 class BalanceExposureLocTest(ReportsTestCase):
     """
     Big also holds POSITION units of one instrument per currency, priced and exposed in that currency,
-    and one GBP forward whose exposure is the multiplier times the GBP rate. USD is the system currency.
+    one GBP forward whose exposure is the multiplier times the GBP rate, and EUR cash.
+    USD is the system currency.
     """
 
     def setUp(self):
@@ -56,6 +58,9 @@ class BalanceExposureLocTest(ReportsTestCase):
             underlying_long_multiplier=FORWARD_MULTIPLIER,
         )
         self.book(self.big, self.forward, TransactionClass.BUY, 1, 0, 0, date(2026, 3, 2))
+
+        eur_cash = self.book(self.big, None, TransactionClass.CASH_INFLOW, 0, 0, CASH["EUR"], date(2026, 3, 2))
+        Transaction.objects.filter(pk=eur_cash.pk).update(transaction_currency=self.eur, settlement_currency=self.eur)
 
     def create_priced_instrument(self, user_code, currency, price, **fields):
         instrument = Instrument.objects.create(
@@ -93,6 +98,24 @@ class BalanceExposureLocTest(ReportsTestCase):
     def expected_forward_exposure(report_code):
         return round(FORWARD_MULTIPLIER * FX_TO_USD["GBP"] / FX_TO_USD[report_code], 6)
 
+    @staticmethod
+    def expected_cash(report_code):
+        """Cash currency -> (market_value in the report currency, market_value_loc and exposure_loc as is)"""
+        result = {}
+        for code, amount in CASH.items():
+            result[code] = (round(amount * FX_TO_USD[code] / FX_TO_USD[report_code], 6), amount, amount)
+        return result
+
+    def cash(self, items, currency_key):
+        codes = {currency.id: code for code, currency in self.currencies.items()}
+        totals = {}
+        for item in items:
+            if item["item_type"] == 2:
+                code = codes[item[currency_key]]
+                values = (item["market_value"], item["market_value_loc"], item["exposure_loc"])
+                totals[code] = tuple(a + b for a, b in zip(totals.get(code, (0, 0, 0)), values, strict=True))
+        return {code: tuple(round(value, 6) for value in values) for code, values in totals.items()}
+
     def exposures(self, items, instrument_key):
         result = {}
         for item in items:
@@ -123,6 +146,7 @@ class BalanceExposureLocTest(ReportsTestCase):
                         self.forward_exposure(items, "instrument.id"),
                         self.expected_forward_exposure(report_code),
                     )
+                    self.assertEqual(self.cash(items, "currency.id"), self.expected_cash(report_code))
 
     def test_light_balance_report_task(self):
         for report_code, currency in self.currencies.items():
@@ -159,3 +183,4 @@ class BalanceExposureLocTest(ReportsTestCase):
                     self.forward_exposure(items, "instrument_id"),
                     self.expected_forward_exposure(report_code),
                 )
+                self.assertEqual(self.cash(items, "currency_id"), self.expected_cash(report_code))

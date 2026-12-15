@@ -1748,10 +1748,10 @@ def build(self, task_id, *args, **kwargs):  # noqa: PLR0912, PLR0915
                                     position_size,
           
                                     (t_with_report_fx_rate.position_size * stl_fx_rate / report_fx_rate) as market_value,
-                                    (t_with_report_fx_rate.position_size * stl_fx_rate) as market_value_loc,
+                                    (t_with_report_fx_rate.position_size) as market_value_loc,
                                     
                                     (t_with_report_fx_rate.position_size * stl_fx_rate / report_fx_rate) as exposure,
-                                    (t_with_report_fx_rate.position_size * stl_fx_rate) as exposure_loc
+                                    (t_with_report_fx_rate.position_size) as exposure_loc
                                      
                                 from 
                                     (select 
