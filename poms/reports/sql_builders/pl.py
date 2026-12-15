@@ -4804,6 +4804,8 @@ class PLReportBuilderSql:
                 currencies_ids.append(item["currency_id"])
             if "pricing_currency_id" in item:
                 currencies_ids.append(item["pricing_currency_id"])
+            if "exposure_currency_id" in item:
+                currencies_ids.append(item["exposure_currency_id"])
 
             if "strategy1_position_id" in item:
                 strategies1_ids.append(item["strategy1_position_id"])
