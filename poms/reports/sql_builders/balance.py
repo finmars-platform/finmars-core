@@ -2210,8 +2210,8 @@ def build(self, task_id, *args, **kwargs):  # noqa: PLR0912, PLR0915
                             (0) as exposure_long_underlying_zero,
                             (underlying_long_multiplier * lui_principal_price * lui_price_multiplier + underlying_long_multiplier * lui_accrued_price * lui_accrued_multiplier) as exposure_long_underlying_price,
                             (underlying_long_multiplier * long_delta * lui_principal_price * lui_price_multiplier + underlying_long_multiplier * lui_accrued_price * lui_accrued_multiplier) as exposure_long_underlying_price_delta,
-                            (underlying_long_multiplier * ec1_fx_rate) as exposure_long_underlying_fx_rate,
-                            (underlying_long_multiplier * long_delta * ec1_fx_rate) as exposure_long_underlying_fx_rate_delta,
+                            (underlying_long_multiplier * ec1_fx_rate / rep_cur_fx) as exposure_long_underlying_fx_rate,
+                            (underlying_long_multiplier * long_delta * ec1_fx_rate / rep_cur_fx) as exposure_long_underlying_fx_rate_delta,
                             
                             /*Market Value Long Underlying Exposure
                             1) "Zero":
@@ -2235,8 +2235,8 @@ def build(self, task_id, *args, **kwargs):  # noqa: PLR0912, PLR0915
                             (0) as exposure_short_underlying_zero,
                             (underlying_short_multiplier * sui_principal_price * sui_price_multiplier + underlying_short_multiplier * sui_accrued_price * sui_accrued_multiplier) as exposure_short_underlying_price,
                             (underlying_short_multiplier * short_delta * sui_principal_price * sui_price_multiplier + underlying_short_multiplier * sui_accrued_price * sui_accrued_multiplier) as exposure_short_underlying_price_delta,
-                            (underlying_short_multiplier * ec1_fx_rate) as exposure_short_underlying_fx_rate,
-                            (underlying_short_multiplier * short_delta * ec1_fx_rate) as exposure_short_underlying_fx_rate_delta,
+                            (underlying_short_multiplier * ec1_fx_rate / rep_cur_fx) as exposure_short_underlying_fx_rate,
+                            (underlying_short_multiplier * short_delta * ec1_fx_rate / rep_cur_fx) as exposure_short_underlying_fx_rate_delta,
                             
                             price_multiplier,
                             pch_fx_rate,
@@ -2315,7 +2315,7 @@ def build(self, task_id, *args, **kwargs):  # noqa: PLR0912, PLR0915
                                     pricing_policy_id = {pricing_policy_id})
                                 as sui_accrued_price,
                                 
-                                case when i.co_directional_exposure_currency_id = {report_currency_id}
+                                case when i.co_directional_exposure_currency_id = {default_currency_id}
                                             then 1
                                         else
                                             (select
@@ -2328,7 +2328,7 @@ def build(self, task_id, *args, **kwargs):  # noqa: PLR0912, PLR0915
                                             )
                                        end as ec1_fx_rate,
     
-                                   case when i.counter_directional_exposure_currency_id = {report_currency_id}
+                                   case when i.counter_directional_exposure_currency_id = {default_currency_id}
                                             then 1
                                         else
                                             (select

@@ -744,7 +744,7 @@ class PureBalanceReportBuilderSql:
                                     pricing_policy_id = {pricing_policy_id})
                                 as sui_accrued_price,
                                 
-                                case when i.co_directional_exposure_currency_id = {report_currency_id}
+                                case when i.co_directional_exposure_currency_id = {default_currency_id}
                                             then 1
                                         else
                                             (select
@@ -757,7 +757,7 @@ class PureBalanceReportBuilderSql:
                                             )
                                        end as ec1_fx_rate,
     
-                                   case when i.counter_directional_exposure_currency_id = {report_currency_id}
+                                   case when i.counter_directional_exposure_currency_id = {default_currency_id}
                                             then 1
                                         else
                                             (select
