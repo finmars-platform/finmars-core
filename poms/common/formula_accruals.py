@@ -140,24 +140,8 @@ def calculate_accrual_schedule_factor(  # noqa: PLR0911, PLR0912, PLR0915
         return (dt2 - dt1).days / (dt3 - dt1).days / freq
 
     elif accrual_calculation_model.id == AccrualCalculationModel.DAY_COUNT_ACT_ACT_ISDA:
-        # Case 100  'ACT/ACT  - ISDA
-        #     Ndays1 = DateSerial(y1, 1, 1) - DateSerial(y1, 12, 31)
-        #     Ndays2 = DateSerial(y2, 1, 1) - DateSerial(y2, 12, 31)
-        #     Y1_leap = Month(DateSerial(Year(dt1), 2, 29)) = 2
-        #     Y2_leap = Month(DateSerial(Year(dt2), 2, 29)) = 2
-        #     If Y1_leap <> Y2_leap Then
-        #         CouponAccrualFactor = (DateSerial(y2, 1, 1) - dt1) / Ndays1 + (dt2 - DateSerial(y2, 1, 1)) / Ndays2
-        #     Else
-        #         CouponAccrualFactor = (dt2 - dt1) / 365
-        #     End If
-        ndays1 = (date(dt1.year, 1, 1) - date(dt1.year, 12, 31)).days
-        ndays2 = (date(dt2.year, 1, 1) - date(dt2.year, 12, 31)).days
-        is_leap1 = calendar.isleap(dt1.year)
-        is_leap2 = calendar.isleap(dt2.year)
-        if is_leap1 != is_leap2:
-            return (date(dt2.year, 1, 1) - dt1).days / ndays1 + (dt2 - date(dt2.year, 1, 1)).days / ndays2
-        else:
-            return (dt2 - dt1).days / 365
+        day_counter = accrual_calculation_model.get_quantlib_day_count(accrual_calculation_model.id)
+        return day_counter.yearFraction(ql.Date(dt1.day, dt1.month, dt1.year), ql.Date(dt2.day, dt2.month, dt2.year))
 
     elif accrual_calculation_model.id == AccrualCalculationModel.DAY_COUNT_ACT_360:
         # Case 2  'ACT/360
@@ -519,24 +503,8 @@ def get_coupon(accrual, dt1, dt2, maturity_date=None, factor=False):  # noqa: PL
         return cpn * ((y2 - y1) * 360 + (m2 - m1) * 30 + (d2 - d1)) / 360
 
     elif accrual_calculation_model.id == AccrualCalculationModel.DAY_COUNT_ACT_ACT_ISDA:
-        #     Case 100  'ACT/ACT  - ISDA
-        #         Ndays1 = DateSerial(y1, 1, 1) - DateSerial(y1, 12, 31)
-        #         Ndays2 = DateSerial(y2, 1, 1) - DateSerial(y2, 12, 31)
-        #         Y1_leap = Month(DateSerial(Year(dt1), 2, 29)) = 2
-        #         Y2_leap = Month(DateSerial(Year(dt2), 2, 29)) = 2
-        #         If Y1_leap <> Y2_leap Then
-        #             GetCoupon = CPN * (DateSerial(y2, 1, 1) - dt1) / Ndays1 + (dt2 - DateSerial(y2, 1, 1)) / Ndays2
-        #         Else
-        #             GetCoupon = CPN * (dt2 - dt1) / 365
-        #         End If
-        ndays1 = (date(dt1.year, 1, 1) - date(dt1.year, 12, 31)).days
-        ndays2 = (date(dt2.year, 1, 1) - date(dt2.year, 12, 31)).days
-        is_leap1 = calendar.isleap(dt1.year)
-        is_leap2 = calendar.isleap(dt2.year)
-        if is_leap1 != is_leap2:
-            return cpn * ((date(dt2.year, 1, 1) - dt1).days / ndays1 + (dt2 - date(dt2.year, 1, 1)).days / ndays2)
-        else:
-            return cpn * (dt2 - dt1).days / 365
+        day_counter = accrual_calculation_model.get_quantlib_day_count(accrual_calculation_model.id)
+        return cpn * day_counter.yearFraction(ql.Date(d1, m1, y1), ql.Date(d2, m2, y2))
 
     elif accrual_calculation_model.id == AccrualCalculationModel.DAY_COUNT_30E_PLUS_360:
         #     Case 101  '30E+/360
